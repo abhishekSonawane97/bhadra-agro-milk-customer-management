@@ -333,6 +333,7 @@ function recordPayment(data) {
 
 function setupDashboard_() {
   const sheet = getSheet_('Dashboard');
+  const existingAssumptions = sheet.getRange('E3:E5').getValues().flat();
   sheet.getProtections(SpreadsheetApp.ProtectionType.SHEET).forEach(protection => {
     if (protection.getDescription() === 'Dashboard formulas, avoid accidental edits') protection.remove();
   });
@@ -372,10 +373,13 @@ function setupDashboard_() {
     ['Pending follow-ups', '=COUNTIF(\'Follow-ups\'!J2:J,"Pending")']
   ];
   sheet.getRange(3, 1, rows.length, 2).setValues(rows);
+  const capacity = Number(existingAssumptions[0]) > 0 ? Number(existingAssumptions[0]) : BAM.dailyCapacityLitres;
+  const daysPerMonth = Number(existingAssumptions[1]) > 0 ? Number(existingAssumptions[1]) : 30;
+  const defaultPrice = Number(existingAssumptions[2]) > 0 ? Number(existingAssumptions[2]) : BAM.pricePerLitre;
   sheet.getRange('D3:E5').setValues([
-    ['Daily capacity (litres)', BAM.dailyCapacityLitres],
-    ['Days per reporting month', 30],
-    ['Default selling price per litre', BAM.pricePerLitre]
+    ['Daily capacity (litres)', capacity],
+    ['Days per reporting month', daysPerMonth],
+    ['Default selling price per litre', defaultPrice]
   ]);
   sheet.getRange('D3:D5').setFontWeight('bold').setBackground('#E8EEE7');
   sheet.getRange('E3:E5').setBackground('#FFF4D6');
