@@ -4,7 +4,7 @@ Static website and Google Sheets based customer management system for Bhadra Agr
 
 ## Current status
 
-- Website source: `index.html`
+- Website source: `site/index.html`
 - Apps Script backend source: `apps-script/Code.gs`
 - Spreadsheet setup: run `initializeSystem()` from the bound Apps Script editor after the Google account authorizes the requested spreadsheet scope.
 - GitHub Pages deployment is intentionally held until the public enquiry endpoint is deployed and the live form can be verified.
