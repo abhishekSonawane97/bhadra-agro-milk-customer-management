@@ -520,7 +520,7 @@ function saveWebsiteLead_(lead) {
 
 function submissionResponse_(success, requestId, message) {
   const result = JSON.stringify({ type: 'BAM_ENQUIRY_RESULT', success: success, requestId: requestId, message: message }).replace(/</g, '\\u003c');
-  return HtmlService.createHtmlOutput('<!doctype html><meta charset="utf-8"><script>parent.postMessage(' + result + ', "*");</script>')
+  return HtmlService.createHtmlOutput('<!doctype html><meta charset="utf-8"><script>top.postMessage(' + result + ', "*");</script>')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
