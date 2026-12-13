@@ -1,5 +1,4 @@
 const BAM = Object.freeze({
-  spreadsheetIdProperty: 'BAM_SPREADSHEET_ID',
   pricePerLitre: 65,
   dailyCapacityLitres: 100,
   sheetNames: ['Leads', 'Follow-ups', 'Customers', 'Delivery', 'Payments', 'Bottle Tracking', 'Dashboard'],
@@ -22,7 +21,6 @@ const BAM = Object.freeze({
 function initializeSystem() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   if (!ss) throw new Error('This script must remain bound to the Bhadra Agro Milk spreadsheet.');
-  PropertiesService.getScriptProperties().setProperty(BAM.spreadsheetIdProperty, ss.getId());
 
   const existingSheets = ss.getSheets();
   if (existingSheets.length === 1 && existingSheets[0].getLastRow() === 0 && !ss.getSheetByName('Leads')) {
@@ -536,8 +534,7 @@ function parseRequest_(e) {
 }
 
 function getSpreadsheet_() {
-  const id = PropertiesService.getScriptProperties().getProperty(BAM.spreadsheetIdProperty);
-  const ss = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
   if (!ss) throw new Error('Spreadsheet is not configured. Run initializeSystem first.');
   return ss;
 }
