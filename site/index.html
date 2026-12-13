@@ -14,6 +14,14 @@
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.reveal{opacity:1;transform:none;transition:none}.hero-image{animation:none}*{transition-duration:.01ms!important}}
 .enquiry-form label[hidden]{display:none!important}.honeypot{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;overflow:hidden!important}
 
+.success-toast{position:fixed;right:24px;bottom:24px;z-index:50;display:flex;align-items:flex-start;gap:13px;width:min(390px,calc(100vw - 32px));padding:18px 20px;background:var(--paper);color:var(--ink);border:1px solid rgba(38,61,44,.14);border-left:4px solid #9b8055;box-shadow:0 16px 44px rgba(12,25,16,.24);opacity:0;visibility:hidden;transform:translateY(14px);transition:opacity .28s ease,transform .28s ease,visibility .28s;pointer-events:none}
+.success-toast.is-visible{opacity:1;visibility:visible;transform:translateY(0)}
+.success-toast-icon{flex:0 0 30px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--green);color:white;font-size:17px;line-height:1}
+.success-toast-copy{display:flex;flex-direction:column;gap:5px;padding-top:1px}
+.success-toast-copy strong{font:600 16px/1.3 var(--sans);color:var(--green)}
+.success-toast-copy span{font:400 14px/1.55 var(--sans);color:var(--muted)}
+@media(max-width:430px){.success-toast{left:16px;right:16px;bottom:16px;width:auto;padding:16px}}
+@media(prefers-reduced-motion:reduce){.success-toast{transition:none}}
 </style>
 </head>
 <body>
@@ -118,11 +126,18 @@
     </div>
     <div class="footer-bottom"><span>© <span id="year"></span> Bhadra Agro Milk. All rights reserved.</span><div><a href="#">Privacy Policy</a><a href="#">Terms & Conditions</a></div><a class="back-top" href="#top">BACK TO TOP ↑</a></div>
   </footer>
+  <div class="success-toast" id="success-toast" role="status" aria-live="polite" aria-atomic="true" aria-hidden="true">
+    <span class="success-toast-icon" aria-hidden="true">✓</span>
+    <span class="success-toast-copy"><strong id="success-toast-title"></strong><span id="success-toast-message"></span></span>
+  </div>
   <script>
 const menuToggle = document.querySelector('.menu-toggle');
 const mainNav = document.querySelector('.main-nav');
 const enquiryForm = document.querySelector('#enquiry-form');
 const formMessage = document.querySelector('#form-message');
+const successToast = document.querySelector('#success-toast');
+const successToastTitle = document.querySelector('#success-toast-title');
+const successToastMessage = document.querySelector('#success-toast-message');
 
 menuToggle.addEventListener('click', () => {
   const isOpen = mainNav.classList.toggle('open');
@@ -170,8 +185,21 @@ quantitySelect.addEventListener('change', updateMilkQuantity);
 quantityMoreInput.addEventListener('input', updateMilkQuantity);
 
 let enquirySubmitting = false;
+let successToastTimer;
 const APPS_SCRIPT_ENDPOINT = 'https://script.google.com/macros/s/AKfycbxxabQqaDocjzPrCD7LmrW8QT-lq5qTnUklfgsPTvh9roh2UqfBiMDiR9VT5bCcebEzIQ/exec';
 const submitButton = enquiryForm.querySelector('.submit-button');
+
+function showSuccessToast() {
+  window.clearTimeout(successToastTimer);
+  successToastTitle.textContent = 'Thank you for your interest';
+  successToastMessage.textContent = 'Our representative will connect with you shortly.';
+  successToast.setAttribute('aria-hidden', 'false');
+  successToast.classList.add('is-visible');
+  successToastTimer = window.setTimeout(() => {
+    successToast.classList.remove('is-visible');
+    successToast.setAttribute('aria-hidden', 'true');
+  }, 4000);
+}
 
 enquiryForm.addEventListener('submit', event => {
   event.preventDefault();
@@ -222,7 +250,9 @@ enquiryForm.addEventListener('submit', event => {
     if (success) {
       enquiryForm.reset();
       updateMilkQuantity();
-      formMessage.textContent = message || 'Thanks. Your enquiry was received.';
+      formMessage.textContent = "Submitting an enquiry does not confirm a subscription. We'll contact you to discuss availability.";
+      formMessage.classList.remove('form-status');
+      showSuccessToast();
     } else {
       formMessage.textContent = message || 'We could not send your enquiry. Please try again.';
     }
