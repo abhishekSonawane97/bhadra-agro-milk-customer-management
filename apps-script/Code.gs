@@ -373,8 +373,7 @@ function setupDashboard_() {
   sheet.getRange(3, 1, rows.length, 2).setValues(rows);
   const capacity = Number(existingAssumptions[0]) > 0 ? Number(existingAssumptions[0]) : BAM.dailyCapacityLitres;
   const daysPerMonth = Number(existingAssumptions[1]) > 0 ? Number(existingAssumptions[1]) : 30;
-  // The user-confirmed current price is authoritative during setup, even when an older dashboard value exists.
-  const defaultPrice = BAM.pricePerLitre;
+  const defaultPrice = resolveDashboardPrice_(existingAssumptions[2]);
   sheet.getRange('D3:E5').setValues([
     ['Daily capacity (litres)', capacity],
     ['Days per reporting month', daysPerMonth],
@@ -401,6 +400,13 @@ function setupDashboard_() {
   const protection = sheet.protect();
   protection.setDescription('Dashboard formulas, avoid accidental edits');
   protection.setWarningOnly(true);
+}
+
+/** Migrate the historical default, while preserving any other valid configured price. */
+function resolveDashboardPrice_(existingValue) {
+  const existingPrice = Number(existingValue);
+  if (!Number.isFinite(existingPrice) || existingPrice <= 0 || existingPrice === 65) return BAM.pricePerLitre;
+  return existingPrice;
 }
 
 function styleDataSheet_(sheet, columnCount) {
@@ -478,7 +484,7 @@ function validateWebsiteLead_(data) {
     quantity: quantity,
     deliveryPeriod: deliveryPeriod,
     trialInterest: trialInterest,
-    message: cleanText_(data.message, 1000)
+    message: cleanMessage_(data.message)
   };
 }
 
@@ -541,7 +547,11 @@ function websiteLeadNotes_(lead, repeat) {
   if (lead.trialInterest) details.push('Interested in paid 3-day trial: ' + lead.trialInterest);
   if (lead.message) details.push('Message: ' + lead.message);
   details.push('Address: ' + lead.address);
-  return cleanText_(details.join('. '), 1000);
+  return cleanText_(details.join('. '), 2000);
+}
+
+function cleanMessage_(value) {
+  return cleanText_(value, 1000).replace(/\s+/g, ' ').trim();
 }
 
 function submissionResponse_(success, requestId, message) {

@@ -24,7 +24,7 @@ GitHub Actions deploys to Pages when changes are pushed to `master`. The `workfl
 
 The contact form is present on the English, Marathi, and Hindi contact pages. It keeps the existing Apps Script endpoint and core field names (`name`, `phone`, `address`, `area`, `quantity`, `quantityMoreLitres`, `dailyMilkRequirementLitres`, and `company`) and adds `preferredDeliveryPeriod`, `trialInterest`, and `message`.
 
-`apps-script/Code.gs` now validates the three additional values and stores them in the existing Leads `Notes` column (and repeat-enquiry follow-up notes), without changing the sheet headers. It also sets the confirmed default price to ₹68 during `initializeSystem()`, replacing an older dashboard default. The Apps Script source must be synchronized and redeployed separately, then `initializeSystem()` run once, before the live endpoint saves the new optional fields and uses the updated default. Until then, the existing endpoint can still process its original fields but ignores the new optional form fields. No Apps Script deployment or spreadsheet change was performed as part of this website branch.
+`apps-script/Code.gs` now validates the three additional values and stores them in the existing Leads `Notes` column (and repeat-enquiry follow-up notes), without changing the sheet headers. During `initializeSystem()`, an empty/invalid price or the previous ₹65 default migrates to ₹68; any other positive configured price is preserved. The Apps Script source must be synchronized and redeployed separately, then `initializeSystem()` run once, before the live endpoint saves the new optional fields and migrates the old default. Until then, the existing endpoint can still process its original fields but ignores the new optional form fields. No Apps Script deployment or spreadsheet change was performed as part of this website branch.
 
 The form uses the existing Apps Script web app response message through a hidden iframe and does not treat an opaque `no-cors` response as a successful submission. It retains validation, loading state, error handling, and the short success toast.
 
@@ -39,3 +39,7 @@ Google may still display an unverified-app warning because this private Apps Scr
 ## Food safety and publishing
 
 Website copy identifies the product as raw and unpasteurized and warns that raw milk can contain harmful microorganisms. It makes no health, nutrition, testing, certification, or packaging claims. The site does not establish regulatory readiness for sale. Before accepting orders, verify the applicable FSSAI licensing, handling, transport, and sale requirements, and ensure the required `Raw` declaration appears on pre-packaged milk labels or the applicable sale container. See the [FSSAI dairy-products standard](https://www.fssai.gov.in/upload/uploadfiles/files/Chapter%202_1_Dairy%20products%20and%20analogues.pdf).
+
+## Validation
+
+Run the lightweight static-site checks with `python3 scripts/validate_site.py` and Apps Script logic checks with `node --test tests/apps_script.test.cjs`. The Apps Script tests use in-memory Sheets/cache/lock mocks and do not access the production spreadsheet or create CRM records.
