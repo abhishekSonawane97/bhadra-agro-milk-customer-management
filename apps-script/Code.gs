@@ -64,7 +64,12 @@ function doPost(e) {
       const throttleKey = 'submission_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, lead.phone));
       if (cache.get(throttleKey)) throw new Error('We received a recent enquiry from this number. Please wait briefly before submitting again.');
       leadId = saveWebsiteLead_(lead);
-      cache.put(throttleKey, String(Date.now()), 30);
+      try {
+        cache.put(throttleKey, String(Date.now()), 30);
+      } catch (cacheError) {
+        // The lead is already saved. A cache outage must not tell the customer to retry it.
+        logError_('doPost_throttle_cache', cacheError, data);
+      }
     } finally {
       lock.releaseLock();
     }

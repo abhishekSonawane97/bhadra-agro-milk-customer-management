@@ -38,7 +38,7 @@ class MemorySheet {
   }
 }
 
-function makeHarness({ seedLead = false, failLeadWrite = false } = {}) {
+function makeHarness({ seedLead = false, failLeadWrite = false, failCachePut = false } = {}) {
   const context = { console: { error() {} } };
   vm.runInNewContext(source, context, { filename: 'Code.gs' });
   const headers = vm.runInContext('BAM.headers', context);
@@ -55,7 +55,13 @@ function makeHarness({ seedLead = false, failLeadWrite = false } = {}) {
   const lock = { acquired: 0, released: 0, waitLock() { this.acquired++; }, releaseLock() { this.released++; } };
   context.SpreadsheetApp = { getActiveSpreadsheet: () => ({ getSheetByName: name => sheets[name] || null }) };
   context.LockService = { getScriptLock: () => lock };
-  context.CacheService = { getScriptCache: () => ({ get: key => cache.get(key) || null, put: (key, value) => cache.set(key, value) }) };
+  context.CacheService = { getScriptCache: () => ({
+    get: key => cache.get(key) || null,
+    put: (key, value) => {
+      if (failCachePut) throw new Error('simulated cache failure');
+      cache.set(key, value);
+    }
+  }) };
   context.Utilities = {
     DigestAlgorithm: { SHA_256: 'sha256' },
     computeDigest: (_algorithm, value) => Buffer.from(String(value)),
@@ -200,6 +206,16 @@ test('throttled duplicate receives failure and does not write a second lead', ()
   assert.equal(sheets.Leads.getLastRow(), 2);
   assert.equal(lock.acquired, 2);
   assert.equal(lock.released, 2);
+});
+
+test('cache failure after a successful save still reports the enquiry as received', () => {
+  const { context, sheets, lock } = makeHarness({ failCachePut: true });
+  const result = decodeResponse(context.doPost(request({ requestId: 'cache-failure' })));
+  assert.equal(result.success, true);
+  assert.equal(result.requestId, 'cache-failure');
+  assert.equal(sheets.Leads.getLastRow(), 2);
+  assert.equal(lock.acquired, 1);
+  assert.equal(lock.released, 1);
 });
 
 test('script lock is released after save failure and response reports failure', () => {
