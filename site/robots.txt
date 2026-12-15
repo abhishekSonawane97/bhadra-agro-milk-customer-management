@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://abhisheksonawane97.github.io/bhadra-agro-milk-customer-management/sitemap.xml

@@ -1,5 +1,5 @@
 const BAM = Object.freeze({
-  pricePerLitre: 65,
+  pricePerLitre: 68,
   dailyCapacityLitres: 100,
   sheetNames: ['Leads', 'Follow-ups', 'Customers', 'Delivery', 'Payments', 'Bottle Tracking', 'Dashboard'],
   headers: {
@@ -373,7 +373,8 @@ function setupDashboard_() {
   sheet.getRange(3, 1, rows.length, 2).setValues(rows);
   const capacity = Number(existingAssumptions[0]) > 0 ? Number(existingAssumptions[0]) : BAM.dailyCapacityLitres;
   const daysPerMonth = Number(existingAssumptions[1]) > 0 ? Number(existingAssumptions[1]) : 30;
-  const defaultPrice = Number(existingAssumptions[2]) > 0 ? Number(existingAssumptions[2]) : BAM.pricePerLitre;
+  // The user-confirmed current price is authoritative during setup, even when an older dashboard value exists.
+  const defaultPrice = BAM.pricePerLitre;
   sheet.getRange('D3:E5').setValues([
     ['Daily capacity (litres)', capacity],
     ['Days per reporting month', daysPerMonth],
@@ -465,7 +466,20 @@ function validateWebsiteLead_(data) {
   let quantity = Number(data.dailyMilkRequirementLitres || (quantityChoice === 'more' ? data.quantityMoreLitres : quantityChoice));
   if (!Number.isFinite(quantity) || quantity <= 0 || quantity > BAM.dailyCapacityLitres) throw new Error('Enter a valid daily milk quantity up to 100 litres.');
   if (quantityChoice === 'more' && quantity <= 2) throw new Error('Enter an exact quantity greater than 2 litres.');
-  return { name: name, phone: phone, address: address, area: cleanText_(data.area, 120), quantity: quantity };
+  const deliveryPeriod = cleanText_(data.preferredDeliveryPeriod, 20);
+  if (deliveryPeriod && !['Morning', 'Evening'].includes(deliveryPeriod)) throw new Error('Choose morning or evening delivery.');
+  const trialInterest = cleanText_(data.trialInterest, 10);
+  if (trialInterest && !['Yes', 'No'].includes(trialInterest)) throw new Error('Choose yes or no for the trial question.');
+  return {
+    name: name,
+    phone: phone,
+    address: address,
+    area: cleanText_(data.area, 120),
+    quantity: quantity,
+    deliveryPeriod: deliveryPeriod,
+    trialInterest: trialInterest,
+    message: cleanText_(data.message, 1000)
+  };
 }
 
 function validateManualLead_(data) {
@@ -496,7 +510,7 @@ function saveWebsiteLead_(lead) {
       'Mobile Number': lead.phone,
       'Contact Date': new Date(),
       'Contact Method': 'Website',
-      'Discussion Notes': 'Repeat website enquiry for ' + lead.quantity + ' L/day. Address: ' + lead.address,
+      'Discussion Notes': websiteLeadNotes_(lead, true),
       'Outcome': 'Repeat enquiry received',
       'Follow-up Status': 'Pending',
       'Created At': new Date()
@@ -513,9 +527,21 @@ function saveWebsiteLead_(lead) {
     'Area': lead.area,
     'Daily Milk Requirement (Litres)': lead.quantity,
     'Lead Source': 'Website',
-    'Lead Status': 'New'
+    'Lead Status': 'New',
+    'Notes': websiteLeadNotes_(lead, false)
   });
   return id;
+}
+
+function websiteLeadNotes_(lead, repeat) {
+  const details = [];
+  if (repeat) details.push('Repeat website enquiry');
+  details.push(lead.quantity + ' L/day');
+  if (lead.deliveryPeriod) details.push('Preferred delivery: ' + lead.deliveryPeriod);
+  if (lead.trialInterest) details.push('Interested in paid 3-day trial: ' + lead.trialInterest);
+  if (lead.message) details.push('Message: ' + lead.message);
+  details.push('Address: ' + lead.address);
+  return cleanText_(details.join('. '), 1000);
 }
 
 function submissionResponse_(success, requestId, message) {
