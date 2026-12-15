@@ -306,6 +306,20 @@ def main() -> int:
     if "dataset.unconfirmed" not in js or 'dataset.successMessage' not in js:
         errors.append('form success/failure confirmation handling is missing')
 
+    app_script_path = REPO / 'apps-script/Code.gs'
+    try:
+        app_script = app_script_path.read_text(encoding='utf-8')
+        for field in ('name', 'phone', 'address', 'area', 'quantity', 'quantityMoreLitres',
+                      'dailyMilkRequirementLitres', 'preferredDeliveryPeriod', 'trialInterest', 'message'):
+            if f'data.{field}' not in app_script:
+                errors.append(f'Apps Script does not consume website field {field}')
+        for contract in ("['Morning', 'Evening']", "['Yes', 'No']", 'cleanMessage_(data.message)',
+                         'lead.deliveryPeriod', 'lead.trialInterest', 'lead.message'):
+            if contract not in app_script:
+                errors.append(f'Apps Script enquiry contract missing: {contract}')
+    except OSError as exc:
+        errors.append(f'missing Apps Script source: {exc}')
+
     if errors:
         print('\n'.join(f'FAIL: {error}' for error in errors), file=sys.stderr)
         return 1

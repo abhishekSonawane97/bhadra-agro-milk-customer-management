@@ -472,6 +472,7 @@ function validateWebsiteLead_(data) {
   let quantity = Number(data.dailyMilkRequirementLitres || (quantityChoice === 'more' ? data.quantityMoreLitres : quantityChoice));
   if (!Number.isFinite(quantity) || quantity <= 0 || quantity > BAM.dailyCapacityLitres) throw new Error('Enter a valid daily milk quantity up to 100 litres.');
   if (quantityChoice === 'more' && quantity <= 2) throw new Error('Enter an exact quantity greater than 2 litres.');
+  // Keep the additions optional for older form clients; any value supplied must match the current form options.
   const deliveryPeriod = cleanText_(data.preferredDeliveryPeriod, 20);
   if (deliveryPeriod && !['Morning', 'Evening'].includes(deliveryPeriod)) throw new Error('Choose morning or evening delivery.');
   const trialInterest = cleanText_(data.trialInterest, 10);

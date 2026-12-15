@@ -104,6 +104,17 @@ test('legacy form fields still create a lead and the response echoes its request
   assert.equal(lock.released, 1);
 });
 
+test('Indian mobile numbers normalize consistently and invalid numbers are rejected', () => {
+  const { context, sheets } = makeHarness();
+  const formatted = context.validateWebsiteLead_(request({ phone: '+91 (987) 654-3210' }).parameter);
+  assert.equal(formatted.phone, '+919876543210');
+  const result = decodeResponse(context.doPost(request({ phone: '5123456789', requestId: 'bad-phone' })));
+  assert.equal(result.success, false);
+  assert.equal(result.requestId, 'bad-phone');
+  assert.match(result.message, /valid 10-digit Indian mobile number/);
+  assert.equal(sheets.Leads.getLastRow(), 1);
+});
+
 test('new lead notes include the delivery, trial, and normalized message values', () => {
   const { context, sheets } = makeHarness();
   const result = decodeResponse(context.doPost(request({ message: '  First line\u0000 second line  ' })));
